@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Control Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen font-sans">
+
+    <header class="border-b border-gray-800 bg-gray-900/50 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-wider text-indigo-400 font-mono">MISSION//CONTROL</h1>
+            <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-xs text-gray-400 font-mono">CORE_API_ONLINE</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-12">
+        <div class="mb-8">
+            <h2 class="text-3xl font-extrabold tracking-tight">Project Registry</h2>
+            <p class="text-gray-400 mt-2">Live sync tracking directly from PostgreSQL database.</p>
+        </div>
+
+        <div id="loader" class="text-center py-12 text-gray-500 font-mono text-sm">
+            FETCHING_DATA_STREAM...
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+            </div>
+    </main>
+
+    <script>
+        async function fetchProjects() {
+            try {
+                // Hits the local API endpoint we verified earlier
+                const response = await fetch('http://34.172.208.198:8000/api/projects');
+                const projects = await response.json();
+                
+                const grid = document.getElementById('projects-grid');
+                const loader = document.getElementById('loader');
+                
+                grid.innerHTML = ''; // Clear stale placeholders
+                
+                projects.forEach(project => {
+                    // Match visual accent colors with status values
+                    let statusColor = 'bg-gray-800 text-gray-300';
+                    if (project.status === 'Completed') statusColor = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                    if (project.status === 'In Progress') statusColor = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+                    if (project.status === 'Archived') statusColor = 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+
+                    const card = `
+                        <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 hover:border-gray-700 transition duration-300 flex flex-col justify-between shadow-xl">
+                            <div>
+                                <div class="flex justify-between items-start gap-4 mb-4">
+                                    <h3 class="text-lg font-bold text-white tracking-wide">${project.project_name}</h3>
+                                    <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold uppercase tracking-wider ${statusColor}">
+                                        ${project.status}
+                                    </span>
+                                </div>
+                                <p class="text-gray-400 text-sm font-mono bg-black/30 p-3 rounded-lg border border-gray-800/50">
+                                    ID: System_Record_00${project.id}
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                    grid.innerHTML += card;
+                });
+
+                // Smooth swap visibility from loader to data grid
+                loader.classList.add('hidden');
+                grid.classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error loading dashboard stream:", error);
+                document.getElementById('loader').innerText = "ERROR_FAILED_TO_LOAD_STREAM";
+            }
+        }
+
+        // Initialize connection when page loads
+        window.onload = fetchProjects;
+    </script>
+</body>
+</html>
